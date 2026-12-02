@@ -1,0 +1,22 @@
+{
+  "source_rows": {
+    "input_rows": 50000,
+    "nonpositive_or_invalid_price": 16725,
+    "repeated_sale_key": 289
+  },
+  "linked_parcel_requests": 60,
+  "sales": 32986,
+  "parcels": 32,
+  "assessments": 59,
+  "assessment_year": 2026,
+  "model_eligible": 0,
+  "source_batch_failures": {
+    "64uk-42ks: HTTP Error 503: Service Unavailable": 1
+  },
+  "limitation": "No sale qualification flag. Current parcel characteristics and linked assessment references are excluded from training.",
+  "sources": {
+    "usep-8jbt": "https://data.cityofnewyork.us/d/usep-8jbt",
+    "64uk-42ks": "https://data.cityofnewyork.us/d/64uk-42ks",
+    "8y4t-faws": "https://data.cityofnewyork.us/d/8y4t-faws"
+  }
+}

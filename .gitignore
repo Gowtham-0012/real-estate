@@ -1,0 +1,12 @@
+﻿venv/
+.venv*/
+frontend/node_modules/
+frontend/dist/
+__pycache__/
+*.pyc
+.env
+data/raw/
+data/processed/
+models/*.joblib
+reports/*browser*.png
+

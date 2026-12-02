@@ -1,0 +1,67 @@
+﻿services:
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      ESTATEIQ_JWT_SECRET: ${ESTATEIQ_JWT_SECRET:?Provide ESTATEIQ_JWT_SECRET in .env}
+      ESTATEIQ_SECURE_COOKIE: ${ESTATEIQ_SECURE_COOKIE:-0}
+      ESTATEIQ_DATABASE_URL: ${ESTATEIQ_DATABASE_URL:-}
+      ESTATEIQ_MARKET_DB: /market/market.sqlite3
+      ESTATEIQ_SALES_DB: /market/nyc-sales.sqlite3
+      ESTATEIQ_CATALOG_DB: /market/property-catalog.sqlite3
+      ESTATEIQ_COOK_MODEL: /models/cook-historical.joblib
+      ESTATEIQ_COOK_METRICS: /reports/cook-model.json
+      OMP_NUM_THREADS: "2"
+      ESTATEIQ_APP_DB: /runtime/estateiq-app.sqlite3
+    volumes:
+      - ./data/processed:/market:ro
+      - app_runtime:/runtime
+      - ./models:/models:ro
+      - ./reports:/reports:ro
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+    logging: &logs
+      options:
+        max-size: "10m"
+        max-file: "3"
+  web:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    environment:
+      ESTATEIQ_SITE_ADDRESS: ${ESTATEIQ_SITE_ADDRESS:-:80}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    logging: *logs
+  db:
+    image: postgis/postgis:16-3.5
+    profiles: ["local-db"]
+    environment:
+      POSTGRES_DB: estateiq
+      POSTGRES_USER: estateiq
+      POSTGRES_PASSWORD: ${ESTATEIQ_POSTGRES_PASSWORD:-local-development-only}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./database/postgis.sql:/docker-entrypoint-initdb.d/10-estateiq.sql:ro
+    restart: unless-stopped
+    logging: *logs
+volumes:
+  app_runtime:
+  caddy_data:
+  caddy_config:
+  pg_data:
+
+

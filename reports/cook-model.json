@@ -1,0 +1,298 @@
+{
+  "source_url": "https://datacatalog.cookcountyil.gov/d/5pge-nu6u",
+  "scope": "Cook County IL one-family historical sales",
+  "model_version": "cook-historical-947cb00e71",
+  "selected_model": "hist_gradient_boosting",
+  "training_counts": {
+    "input": 8460,
+    "missing_or_invalid_features": 14,
+    "repeat_parcel_or_deed": 76,
+    "eligible_unique": 8370
+  },
+  "time_splits": {
+    "train": {
+      "first": "2016-01-04",
+      "last": "2018-04-03",
+      "n": 4991
+    },
+    "validation": {
+      "first": "2018-05-01",
+      "last": "2018-11-02",
+      "n": 1246
+    },
+    "calibration": {
+      "first": "2019-01-02",
+      "last": "2019-05-01",
+      "n": 872
+    },
+    "test": {
+      "first": "2019-05-02",
+      "last": "2019-12-03",
+      "n": 1261
+    }
+  },
+  "validation": {
+    "local_median": {
+      "mae_usd": 91430.86276083467,
+      "rmse_usd": 175165.68146729335,
+      "r2": 0.592113716473178,
+      "median_absolute_error_usd": 54763.5,
+      "mean_absolute_percentage_error": 36.02611359477068,
+      "median_percentage_error": -13.25030012004802,
+      "n": 1246
+    },
+    "comparable_sales": {
+      "mae_usd": 82058.9646869984,
+      "rmse_usd": 150725.78568085938,
+      "r2": 0.6979935851933472,
+      "median_absolute_error_usd": 52000.0,
+      "mean_absolute_percentage_error": 34.32226058506825,
+      "median_percentage_error": -14.07830907830908,
+      "n": 1246
+    },
+    "linear": {
+      "mae_usd": 114825.9743143908,
+      "rmse_usd": 196466.63528849458,
+      "r2": 0.48688032221217725,
+      "median_absolute_error_usd": 73479.50409369584,
+      "mean_absolute_percentage_error": 53.21299532173816,
+      "median_percentage_error": -16.036332261198673,
+      "n": 1246
+    },
+    "ridge": {
+      "mae_usd": 114701.11205224849,
+      "rmse_usd": 196162.43566829615,
+      "r2": 0.488468072407684,
+      "median_absolute_error_usd": 73281.11056174287,
+      "mean_absolute_percentage_error": 53.17596277897578,
+      "median_percentage_error": -15.884031828983822,
+      "n": 1246
+    },
+    "random_forest": {
+      "mae_usd": 78833.23933954137,
+      "rmse_usd": 147827.0107317688,
+      "r2": 0.7094983222686292,
+      "median_absolute_error_usd": 49605.264427051996,
+      "mean_absolute_percentage_error": 32.83002460981862,
+      "median_percentage_error": -13.615431943232785,
+      "n": 1246
+    },
+    "extra_trees": {
+      "mae_usd": 80321.42449910592,
+      "rmse_usd": 149163.32761543256,
+      "r2": 0.7042224675037599,
+      "median_absolute_error_usd": 49419.24001140415,
+      "mean_absolute_percentage_error": 33.23109663392665,
+      "median_percentage_error": -14.764374581620885,
+      "n": 1246
+    },
+    "hist_gradient_boosting": {
+      "mae_usd": 73258.57974889863,
+      "rmse_usd": 134978.85006502952,
+      "r2": 0.7578009123674617,
+      "median_absolute_error_usd": 48668.47119905895,
+      "mean_absolute_percentage_error": 33.19247725347948,
+      "median_percentage_error": -9.817708946307777,
+      "n": 1246
+    }
+  },
+  "holdout_model": {
+    "mae_usd": 80733.3385594421,
+    "rmse_usd": 139766.45465994297,
+    "r2": 0.7797679738696024,
+    "median_absolute_error_usd": 50566.44348948318,
+    "mean_absolute_percentage_error": 37.81571041514502,
+    "median_percentage_error": -10.200983407973787,
+    "n": 1261
+  },
+  "holdout_baselines": {
+    "local_median": {
+      "mae_usd": 104113.06264869151,
+      "rmse_usd": 209721.21422429947,
+      "r2": 0.5041397403875103,
+      "median_absolute_error_usd": 59900.0,
+      "mean_absolute_percentage_error": 39.51976122924791,
+      "median_percentage_error": -15.75492341356674,
+      "n": 1261
+    },
+    "comparable_sales": {
+      "mae_usd": 94374.27042030134,
+      "rmse_usd": 185895.64046357197,
+      "r2": 0.6104053481165672,
+      "median_absolute_error_usd": 57000.0,
+      "mean_absolute_percentage_error": 38.206524278723144,
+      "median_percentage_error": -15.257731958762887,
+      "n": 1261
+    }
+  },
+  "interval_target": 0.9,
+  "holdout_interval_coverage": 0.9111816019032514,
+  "holdout_by_price_range": {
+    "0-250000": {
+      "mae_usd": 52287.18215714712,
+      "rmse_usd": 92027.30198396294,
+      "r2": -1.0353586704828648,
+      "median_absolute_error_usd": 39404.48316304045,
+      "mean_absolute_percentage_error": 48.85689118919811,
+      "median_percentage_error": -6.635918725658229,
+      "n": 718
+    },
+    "250000-500000": {
+      "mae_usd": 74792.89160291468,
+      "rmse_usd": 97950.91835151278,
+      "r2": -1.2352054160868375,
+      "median_absolute_error_usd": 61549.94215905218,
+      "mean_absolute_percentage_error": 22.143240686417027,
+      "median_percentage_error": -12.54426692407194,
+      "n": 397
+    },
+    "500000-1000000": {
+      "mae_usd": 175420.0090524453,
+      "rmse_usd": 212010.6557699381,
+      "r2": -1.7610757662018353,
+      "median_absolute_error_usd": 161317.3671311835,
+      "mean_absolute_percentage_error": 26.027526011961513,
+      "median_percentage_error": -16.001685303521345,
+      "n": 109
+    },
+    "1000000-inf": {
+      "mae_usd": 417540.11301489675,
+      "rmse_usd": 515806.65875802294,
+      "r2": 0.1399400761528775,
+      "median_absolute_error_usd": 393371.224614718,
+      "mean_absolute_percentage_error": 26.445839779520554,
+      "median_percentage_error": -18.76649692783742,
+      "n": 37
+    }
+  },
+  "holdout_by_township_code": {
+    "12": {
+      "mae_usd": 48384.19292079282,
+      "rmse_usd": 68779.48089215616,
+      "r2": 0.32471287578077257,
+      "median_absolute_error_usd": 35050.650622077745,
+      "mean_absolute_percentage_error": 53.83274974074409,
+      "median_percentage_error": -24.96301038514863,
+      "n": 32
+    },
+    "13": {
+      "mae_usd": 42831.482028472274,
+      "rmse_usd": 53298.391493217976,
+      "r2": 0.025215107009567528,
+      "median_absolute_error_usd": 35557.60633969057,
+      "mean_absolute_percentage_error": 32.054712017040956,
+      "median_percentage_error": -17.764602870255523,
+      "n": 40
+    },
+    "20": {
+      "mae_usd": 56012.98004990769,
+      "rmse_usd": 74605.1112634471,
+      "r2": 0.0027350151789306,
+      "median_absolute_error_usd": 45271.51666891677,
+      "mean_absolute_percentage_error": 25.993283322190816,
+      "median_percentage_error": -12.010015910165523,
+      "n": 47
+    },
+    "21": {
+      "mae_usd": 89383.28602416634,
+      "rmse_usd": 148758.60879780812,
+      "r2": 0.791773866768851,
+      "median_absolute_error_usd": 54792.01082744941,
+      "mean_absolute_percentage_error": 24.87344141206991,
+      "median_percentage_error": -5.0119324429696785,
+      "n": 53
+    },
+    "22": {
+      "mae_usd": 63423.27257323071,
+      "rmse_usd": 87343.11709339889,
+      "r2": 0.29456283785593107,
+      "median_absolute_error_usd": 36050.46740963549,
+      "mean_absolute_percentage_error": 19.017655159496005,
+      "median_percentage_error": 3.6413539472269094,
+      "n": 39
+    },
+    "31": {
+      "mae_usd": 53600.15573105802,
+      "rmse_usd": 63705.779295022316,
+      "r2": 0.4114354292037873,
+      "median_absolute_error_usd": 48732.860412529844,
+      "mean_absolute_percentage_error": 35.78532791753351,
+      "median_percentage_error": -7.735356819063365,
+      "n": 56
+    },
+    "32": {
+      "mae_usd": 48837.539125634765,
+      "rmse_usd": 60866.17916355109,
+      "r2": 0.41050679433537185,
+      "median_absolute_error_usd": 42596.815338226355,
+      "mean_absolute_percentage_error": 49.91541142427475,
+      "median_percentage_error": -16.902132492342094,
+      "n": 39
+    },
+    "37": {
+      "mae_usd": 44360.1003310999,
+      "rmse_usd": 56538.149990655395,
+      "r2": -0.060678958989939025,
+      "median_absolute_error_usd": 31348.85360831344,
+      "mean_absolute_percentage_error": 42.88998612753617,
+      "median_percentage_error": -34.26104219487808,
+      "n": 63
+    },
+    "38": {
+      "mae_usd": 71426.17334655915,
+      "rmse_usd": 101699.2255336493,
+      "r2": 0.740445829485649,
+      "median_absolute_error_usd": 52371.63421863101,
+      "mean_absolute_percentage_error": 20.235048510218082,
+      "median_percentage_error": 3.2116212085872107,
+      "n": 34
+    },
+    "39": {
+      "mae_usd": 53733.73276635867,
+      "rmse_usd": 76410.3965072465,
+      "r2": 0.1607394820636916,
+      "median_absolute_error_usd": 42355.27921123366,
+      "mean_absolute_percentage_error": 34.016681324281315,
+      "median_percentage_error": -4.076432016927436,
+      "n": 62
+    },
+    "70": {
+      "mae_usd": 66214.26530476352,
+      "rmse_usd": 100376.72371274653,
+      "r2": 0.8557020611367204,
+      "median_absolute_error_usd": 41557.628658807065,
+      "mean_absolute_percentage_error": 49.12354348854233,
+      "median_percentage_error": -19.092090583943012,
+      "n": 78
+    },
+    "71": {
+      "mae_usd": 87399.25836039142,
+      "rmse_usd": 131524.7123927785,
+      "r2": 0.2834777932341226,
+      "median_absolute_error_usd": 54409.36445786129,
+      "mean_absolute_percentage_error": 35.53383622826989,
+      "median_percentage_error": -5.934440778236706,
+      "n": 145
+    },
+    "72": {
+      "mae_usd": 59486.543036665484,
+      "rmse_usd": 82794.35783614281,
+      "r2": 0.2952664680103463,
+      "median_absolute_error_usd": 49253.80295898889,
+      "mean_absolute_percentage_error": 34.221381209477265,
+      "median_percentage_error": -21.59150369435978,
+      "n": 183
+    },
+    "77": {
+      "mae_usd": 151143.10886473663,
+      "rmse_usd": 258494.0660540205,
+      "r2": 0.41603313704921774,
+      "median_absolute_error_usd": 76087.79427199812,
+      "mean_absolute_percentage_error": 58.43488173783388,
+      "median_percentage_error": -17.848266423486223,
+      "n": 32
+    }
+  },
+  "deployment_approved": true,
+  "limitations": "Archived sale period only. Location variables may reflect historic inequities. Individual explanations show model sensitivity, not causal effects."
+}
