@@ -39,12 +39,36 @@ try {
   await page.getByText('New Jersey · Typical home value',{exact:true}).waitFor();
 
   const estimate = page.locator('#estimate');
-  await estimate.getByLabel('Living area (sq ft)').fill('1600');
+  await estimate.getByLabel('Valuation method').selectOption('current');
+  await estimate.getByLabel('Building area (sq ft)').fill('1600');
   await estimate.getByLabel('Bedrooms').fill('3');
   await estimate.getByLabel('Bathrooms').fill('2');
   await estimate.getByRole('button',{name:'Check valuation'}).click();
-  await estimate.getByText(/Individual valuation is unavailable/).waitFor();
-  await estimate.getByText(/Regional typical home value in/).waitFor();
+  await estimate.getByRole('heading',{name:/Regional price indication/}).waitFor();
+  await estimate.getByText(/Individual homes may sell/).waitFor();
+  const regionalReport=page.waitForEvent('download');
+  await estimate.getByRole('button',{name:'Download PDF'}).click();
+  assert.equal((await regionalReport).suggestedFilename(),'estateiq-regional-valuation.pdf');
+
+  await filters.getByLabel('State',{exact:true}).selectOption('IL');
+  await page.getByText('Illinois \u00b7 Typical home value',{exact:true}).waitFor();
+  await estimate.getByLabel('ZIP code, optional').fill('60614');
+  await estimate.getByLabel('Building area (sq ft)').fill('1600');
+  await estimate.getByLabel('Bedrooms').fill('3');
+  await estimate.getByLabel('Bathrooms').fill('2');
+  await estimate.getByLabel('Lot area (sq ft)').fill('5000');
+  await estimate.getByLabel('Year built').fill('1985');
+  await estimate.getByRole('button',{name:'Check valuation'}).click();
+  const experimentalHeading = estimate.getByRole('heading',{name:/Experimental estimated price/});
+  await experimentalHeading.waitFor();
+  const firstEstimate = await experimentalHeading.textContent();
+  await estimate.getByLabel('Building area (sq ft)').fill('2400');
+  await estimate.getByRole('button',{name:'Check valuation'}).click();
+  await experimentalHeading.waitFor();
+  assert.notEqual(await experimentalHeading.textContent(),firstEstimate);
+  const experimentalReport=page.waitForEvent('download');
+  await estimate.getByRole('button',{name:'Download PDF'}).click();
+  assert.equal((await experimentalReport).suggestedFilename(),'estateiq-experimental-valuation.pdf');
 
   const sales=page.locator('#sales');
   await sales.getByRole('button',{name:'View details'}).first().waitFor();
@@ -73,6 +97,7 @@ try {
   await filters.getByLabel('Filter by name or ZIP').fill('Cook County');
   await filters.getByLabel('Market',{exact:true}).selectOption({label:'Cook County'});
   await page.getByText(/^Cook County . Typical home value$/).waitFor();
+  await estimate.getByLabel('Valuation method').selectOption('historical');
   await estimate.getByText(/Historical one-family estimates are available/).waitFor();
   await estimate.getByLabel('Assessor building area (sq ft)').fill('1368');
   await estimate.getByLabel('Bedrooms').fill('3');

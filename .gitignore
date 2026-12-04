@@ -9,4 +9,5 @@ data/raw/
 data/processed/
 models/*.joblib
 reports/*browser*.png
+.jwt-secret
 

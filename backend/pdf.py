@@ -60,3 +60,57 @@ def valuation_pdf(subject, result):
     })
 
 
+
+
+def regional_valuation_pdf(result):
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+
+    stream = BytesIO()
+    styles = getSampleStyleSheet()
+    title = "EstateIQ regional price indication"
+    document = SimpleDocTemplate(stream, title=title, author="EstateIQ")
+    lines = [
+        result["region"]["name"],
+        f"Regional typical home value: ${result['indicative_value']:,.0f}",
+        f"Requested valuation date: {result['valuation_date']}",
+        f"Market data through: {result['data_through']}",
+        result["method"],
+        result["evidence_quality"],
+        result["message"],
+        result["location_note"],
+        result["source_url"],
+    ]
+    document.build([Paragraph(title, styles["Title"])] + [
+        block for line in lines if line for block in (Paragraph(escape(line), styles["BodyText"]), Spacer(1, 12))
+    ])
+    return Response(stream.getvalue(), media_type="application/pdf", headers={
+        "Content-Disposition": 'attachment; filename="estateiq-regional-valuation.pdf"',
+    })
+
+
+def experimental_valuation_pdf(result):
+    from reportlab.lib.styles import getSampleStyleSheet
+    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
+
+    stream = BytesIO()
+    styles = getSampleStyleSheet()
+    title = "EstateIQ experimental house price prediction"
+    document = SimpleDocTemplate(stream, title=title, author="EstateIQ")
+    lines = [
+        result["region"]["name"],
+        f"Estimated price: ${result['estimated_value']:,.0f}",
+        f"Exploratory range: ${result['lower']:,.0f} to ${result['upper']:,.0f}",
+        f"Historical temporal holdout interval coverage: {result['observed_coverage']:.1%}",
+        f"Estimated price per square foot: ${result['price_per_sqft']:,.2f}",
+        f"Regional typical home value: ${result['regional_typical_home_value']['typical_home_value']:,.0f}",
+        f"Valuation date: {result['valuation_date']}",
+        f"Market data through: {result['data_through']}",
+        result["method"], result["model_version"], result["interval_note"], result["message"], result["source_url"],
+    ]
+    document.build([Paragraph(title, styles["Title"])] + [
+        block for line in lines for block in (Paragraph(escape(line), styles["BodyText"]), Spacer(1, 12))
+    ])
+    return Response(stream.getvalue(), media_type="application/pdf", headers={
+        "Content-Disposition": 'attachment; filename="estateiq-experimental-valuation.pdf"',
+    })

@@ -1,4 +1,5 @@
 """Exercise the API against the real read-only datasets and an isolated account store."""
+from datetime import date
 import json
 import os
 from pathlib import Path
@@ -8,6 +9,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from backend.experimental import ARTIFACT
 from backend.main import api
 from backend.properties import CATALOG, SALES
 from backend.valuation import MODEL, REPORT
@@ -49,6 +51,84 @@ class SiteIntegrationTests(unittest.TestCase):
         self.assertEqual(self.client.get(base + "/jurisdictions/NJ/34029").json()["verification_status"], "Rule not verified")
         self.assertEqual(self.client.get(base + "/regions?state=nj").status_code, 422)
         self.assertEqual(self.client.get(base + "/market-trends/XX").status_code, 404)
+
+    def test_current_regional_indications_for_all_states(self):
+        base = "/api/v1"
+        states = self.client.get(base + "/states").json()
+        self.assertEqual(len(states), 51)
+        subject = {"mode": "current", "property_type": "single_family", "bedrooms": 3,
+                   "bathrooms": 2, "living_area": 1750}
+        for state in states:
+            with self.subTest(state=state["state"]):
+                response = self.client.post(base + "/valuations", json={
+                    **subject, "region_id": state["region_id"],
+                })
+                self.assertEqual(response.status_code, 200)
+                result = response.json()
+                self.assertEqual(result["status"], "indicative")
+                self.assertEqual(result["tier"], 3)
+                self.assertEqual(result["region"]["state"], state["state"])
+                self.assertEqual(result["valuation_date"], date.today().isoformat())
+                self.assertLessEqual(result["data_through"], result["valuation_date"])
+                self.assertGreater(result["indicative_value"], 0)
+                self.assertIsNone(result["lower"])
+                self.assertIsNone(result["upper"])
+                self.assertEqual(result["comparable_sales"], [])
+
+    def test_current_zip_pdf_and_validation(self):
+        base = "/api/v1"
+        region = self.client.get(base + "/market-trends/IL").json()["region"]
+        subject = {"mode": "current", "region_id": region["region_id"], "property_type": "single_family",
+                   "bedrooms": 3, "bathrooms": 2, "living_area": 1750, "zip_code": "60614"}
+        response = self.client.post(base + "/valuations", json=subject)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["status"], "indicative")
+        self.assertEqual(response.json()["region"]["zip"], "60614")
+        pdf = self.client.post(base + "/valuations/report", json=subject)
+        self.assertEqual(pdf.headers["content-type"], "application/pdf")
+        self.assertTrue(pdf.content.startswith(b"%PDF-"))
+        changed = self.client.post(base + "/valuations", json={**subject, "living_area": 2400, "bedrooms": 4})
+        self.assertEqual(changed.json()["indicative_value"], response.json()["indicative_value"])
+        for override in ({"zip_code": "90210"}, {"living_area": 1}, {"bedrooms": -1},
+                         {"zip_code": "abc"}, {"year_built": 1700, "valuation_date": "1699-01-01"},
+                         {"valuation_date": "2099-01-01"}):
+            with self.subTest(override=override):
+                self.assertEqual(self.client.post(base + "/valuations", json={**subject, **override}).status_code, 422)
+        unsupported = self.client.post(base + "/valuations", json={**subject, "property_type": "land", "living_area": 0})
+        self.assertEqual(unsupported.json()["status"], "insufficient_data")
+        missing = self.client.post(base + "/valuations", json={**subject, "valuation_date": "1900-01-01"})
+        self.assertEqual(missing.json()["status"], "insufficient_data")
+
+    @unittest.skipUnless(ARTIFACT.is_file(), "Local pooled experimental model unavailable")
+    def test_experimental_custom_inputs_and_support_limits(self):
+        base = "/api/v1"
+        state = self.client.get(base + "/market-trends/IL").json()["region"]["region_id"]
+        subject = {"mode": "experimental", "region_id": state, "zip_code": "60614",
+                   "property_type": "single_family", "living_area": 1600, "bedrooms": 3,
+                   "bathrooms": 2, "lot_area": 5000, "year_built": 1985}
+        result = self.client.post(base + "/valuations", json=subject).json()
+        self.assertEqual(result["status"], "experimental")
+        self.assertEqual(result["region"]["name"], "Cook County")
+        self.assertFalse(result["geographic_extrapolation"])
+        self.assertLess(result["lower"], result["estimated_value"])
+        self.assertGreater(result["upper"], result["estimated_value"])
+        for change in ({"living_area": 2400}, {"bedrooms": 4}, {"bathrooms": 3}):
+            changed = self.client.post(base + "/valuations", json={**subject, **change}).json()
+            self.assertEqual(changed["status"], "experimental")
+            self.assertNotEqual(changed["estimated_value"], result["estimated_value"])
+        alaska = self.client.get(base + "/market-trends/AK").json()["region"]["region_id"]
+        outside = self.client.post(base + "/valuations", json={
+            **subject, "region_id": alaska, "zip_code": "99501",
+        }).json()
+        self.assertEqual(outside["status"], "experimental")
+        self.assertTrue(outside["geographic_extrapolation"])
+        self.assertFalse(outside["training_state"])
+        for change in ({"living_area": 40000}, {"property_type": "condo"}, {"lot_area": None}):
+            rejected = self.client.post(base + "/valuations", json={**subject, **change}).json()
+            self.assertEqual(rejected["status"], "insufficient_data")
+        pdf = self.client.post(base + "/valuations/report", json=subject)
+        self.assertEqual(pdf.headers["content-type"], "application/pdf")
+        self.assertTrue(pdf.content.startswith(b"%PDF-"))
 
     @unittest.skipUnless(SALES.is_file(), "NYC processed snapshot unavailable")
     def test_historical_search_details_and_comparison(self):

@@ -10,6 +10,7 @@ from typing import Annotated, Literal
 from fastapi import FastAPI, HTTPException, Query
 from pydantic import BaseModel, Field
 
+from backend.experimental import estimate_experimental
 from backend.valuation import estimate_cook, metrics
 from jurisdiction.nyc import rate_rule
 
@@ -139,6 +140,8 @@ class ValuationRequest(BaseModel):
     lot_area: int | None = Field(default=None, gt=0, le=1000000000)
     year_built: int | None = Field(default=None, ge=1600, le=date.today().year)
     valuation_date: date | None = None
+    mode: Literal["historical", "current", "experimental"] = "historical"
+    zip_code: str | None = Field(default=None, pattern=r"^[0-9]{5}$")
     latitude: float | None = Field(default=None, ge=-90, le=90, allow_inf_nan=False)
     longitude: float | None = Field(default=None, ge=-180, le=180, allow_inf_nan=False)
 
@@ -147,6 +150,8 @@ class ValuationRequest(BaseModel):
 def estimate(subject: ValuationRequest):
     if subject.property_type != "land" and subject.living_area == 0:
         raise HTTPException(422, "Living area must be greater than zero for an improved property.")
+    if subject.mode in ("current", "experimental"):
+        return current_valuation(subject)
     regional = trends(subject.region_id)
     result, limitation = estimate_cook(subject, regional["region"])
     if result:
@@ -160,9 +165,106 @@ def estimate(subject: ValuationRequest):
     }
 
 
+def current_valuation(subject: ValuationRequest):
+    today = date.today()
+    when = subject.valuation_date or today
+    if when > today:
+        raise HTTPException(422, "Valuation date cannot be in the future.")
+    if subject.year_built and subject.year_built > when.year:
+        raise HTTPException(422, "Year built must be on or before the valuation year.")
+    if subject.property_type != "land" and (subject.living_area < 100 or subject.living_area > 50000):
+        raise HTTPException(422, "Enter a residential building area between 100 and 50,000 square feet.")
+
+    region = find_region(subject.region_id)
+    state = region["state"]
+    if region["level"] not in ("state", "county", "city", "zip") or not state:
+        raise HTTPException(422, "Select a US state, county, city or ZIP code.")
+    candidates = [region]
+    location_note = None
+    if subject.zip_code:
+        zip_regions = read(
+            "SELECT * FROM regions WHERE level = 'zip' AND zip = ? ORDER BY size_rank, region_id",
+            (subject.zip_code,),
+        )
+        matches = [item for item in zip_regions if item["state"] == state]
+        if zip_regions and not matches:
+            raise HTTPException(422, "The ZIP code belongs to a different state in the market data.")
+        if matches:
+            match = matches[0]
+            county_conflict = (
+                region["level"] == "county" and match["county_name"]
+                and match["county_name"].casefold() != region["name"].casefold()
+            )
+            city_conflict = region["level"] == "city" and match["city"] and match["city"].casefold() != region["name"].casefold()
+            if county_conflict or city_conflict:
+                raise HTTPException(422, "The ZIP code conflicts with the selected market in the Zillow data. Select the state to use the ZIP on its own.")
+            candidates.insert(0, match)
+        else:
+            location_note = "This ZIP has no Zillow series in the local snapshot. Using the selected market or its state."
+    if region["level"] != "state":
+        candidates.extend(read("SELECT * FROM regions WHERE state = ? AND level = 'state'", (state,)))
+
+    for market in candidates:
+        observations = read(
+            """SELECT month, typical_home_value FROM observations
+               WHERE region_id = ? AND month <= ? AND typical_home_value > 0
+               ORDER BY month DESC LIMIT 1""",
+            (market["region_id"], when.isoformat()),
+        )
+        if observations:
+            latest = observations[0]
+            break
+    else:
+        return {
+            "status": "insufficient_data", "region": region, "regional_typical_home_value": None,
+            "message": "No positive Zillow market observation is available for this location on or before the valuation date.",
+        }
+
+    if location_note is None and market["level"] == "state" and region["level"] != "state":
+        location_note = "The selected local market has no observation for this date. The benchmark uses the state series."
+    if subject.mode == "experimental":
+        counties = read(
+            """SELECT * FROM regions WHERE level = 'county' AND state = ?
+               AND (county_fips = ? OR county_name = ? COLLATE NOCASE OR state = 'DC')""",
+            (state, market["county_fips"], market["county_name"]),
+        )
+        states = read("SELECT * FROM regions WHERE level = 'state' AND state = ?", (state,))
+        if len(counties) == 1 and len(states) == 1:
+            result, message = estimate_experimental(subject, counties[0], states[0], when, read)
+            if result:
+                return {**result, "source_url": SOURCE}
+        else:
+            message = "Choose a county, city or ZIP that resolves to a county-level Zillow series."
+        return {"status": "insufficient_data", "region": market, "message": message,
+                "regional_typical_home_value": latest, "source_url": SOURCE}
+    if subject.property_type not in ("single_family", "condo"):
+        return {
+            "status": "insufficient_data", "region": market, "regional_typical_home_value": latest,
+            "message": "The available index combines single-family homes and condos. A defensible indication for this property type requires separate data.",
+        }
+    return {
+        "status": "indicative", "tier": 3, "region": market,
+        "valuation_date": when.isoformat(), "data_through": latest["month"],
+        "method": "Regional Zillow Home Value Index (single-family homes and condos)",
+        "indicative_value": round(latest["typical_home_value"]), "regional_typical_home_value": latest,
+        "evidence_quality": "Regional market benchmark",
+        "message": "Individual homes may sell for substantially different amounts. Property adjustments and an individual price range require validated transaction evidence.",
+        "location_note": location_note, "location_precision": "regional",
+        "lower": None, "upper": None, "price_per_sqft": None, "comparable_sales": [],
+        "factors": [{"factor": "Market", "value": market["name"]}],
+        "land_value": None, "building_value": None, "source_url": SOURCE,
+    }
+
+
 @api.post(PREFIX + "/valuations/report", responses={200: {"content": {"application/pdf": {}}}})
 def download_report(subject: ValuationRequest):
     result = estimate(subject)
+    if result["status"] == "experimental":
+        from backend.pdf import experimental_valuation_pdf
+        return experimental_valuation_pdf(result)
+    if result["status"] == "indicative":
+        from backend.pdf import regional_valuation_pdf
+        return regional_valuation_pdf(result)
     if result["status"] != "estimated":
         raise HTTPException(422, result["message"])
     from backend.pdf import valuation_pdf
